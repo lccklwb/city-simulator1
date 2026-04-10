@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>城市经营模拟器</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* 顶部数值面板 */
+        .stats-panel {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 15px 10px;
+            border-radius: 8px;
+            text-align: center;
+            flex: 1;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 22px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        /* 中部事件区 */
+        .event-area {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            min-height: 280px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        #event-text {
+            font-size: 18px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-btn {
+            padding: 14px 20px;
+            font-size: 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #333;
+        }
+
+        .option-btn:hover {
+            background: #f0f0f0;
+            border-color: #ccc;
+        }
+
+        .option-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #feedback-text {
+            margin-top: 20px;
+            font-size: 15px;
+            color: #666;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        /* 底部功能按钮 */
+        .controls-panel {
+            display: flex;
+            gap: 10px;
+        }
+
+        .control-btn {
+            flex: 1;
+            padding: 15px;
+            font-size: 16px;
+            border: none;
+            border-radius: 6px;
+            background: #4CAF50;
+            color: white;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .control-btn:hover {
+            background: #45a049;
+        }
+
+        .control-btn.secondary {
+            background: #2196F3;
+        }
+
+        .control-btn.secondary:hover {
+            background: #1976D2;
+        }
+
+        .control-btn.warning {
+            background: #FF9800;
+        }
+
+        .control-btn.warning:hover {
+            background: #F57C00;
+        }
+
+        .control-btn.danger {
+            background: #f44336;
+        }
+
+        .control-btn.danger:hover {
+            background: #d32f2f;
+        }
+
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 弹窗样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            max-width: 600px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .modal-close {
+            font-size: 28px;
+            cursor: pointer;
+            color: #666;
+            line-height: 1;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+
+        .policy-item {
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .policy-item:last-child {
+            border-bottom: none;
+        }
+
+        .policy-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .policy-desc {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .policy-btn {
+            padding: 8px 16px;
+            background: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .policy-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .archive-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .archive-label {
+            font-weight: bold;
+            display: inline-block;
+            width: 120px;
+        }
+
+        /* 响应式适配 */
+        @media (max-width: 600px) {
+            .stats-panel {
+                flex-wrap: wrap;
+            }
+            
+            .stat-card {
+                flex: 1 1 45%;
+            }
+            
+            .controls-panel {
+                flex-wrap: wrap;
+            }
+            
+            .control-btn {
+                flex: 1 1 45%;
+            }
+            
+            .event-area {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部数值面板 -->
+    <div class="stats-panel">
+        <div class="stat-card">
+            <div class="stat-label">财政余额</div>
+            <div class="stat-value" id="finance">1000</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">城市声望</div>
+            <div class="stat-value" id="reputation">50</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">市民幸福度</div>
+            <div class="stat-value" id="happiness">50</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">产业活力</div>
+            <div class="stat-value" id="industry">50</div>
+        </div>
+    </div>
+
+    <!-- 中部事件区 -->
+    <div class="event-area">
+        <div id="event-text">欢迎来到你的城市！点击「推进回合」开始你的经营之旅。</div>
+        <div class="options-container" id="options-container"></div>
+        <div id="feedback-text"></div>
+    </div>
+
+    <!-- 底部功能按钮 -->
+    <div class="controls-panel">
+        <button class="control-btn" id="advance-btn" onclick="advanceTurn()">推进回合</button>
+        <button class="control-btn secondary" onclick="openArchive()">城市档案</button>
+        <button class="control-btn warning" onclick="openPolicies()">政策库</button>
+        <button class="control-btn danger" onclick="restartGame()">重开游戏</button>
+    </div>
+
+    <!-- 城市档案弹窗 -->
+    <div class="modal" id="archive-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">城市档案</div>
+                <div class="modal-close" onclick="closeModal('archive-modal')">&times;</div>
+            </div>
+            <div id="archive-content"></div>
+        </div>
+    </div>
+
+    <!-- 政策库弹窗 -->
+    <div class="modal" id="policies-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">政策库</div>
+                <div class="modal-close" onclick="closeModal('policies-modal')">&times;</div>
+            </div>
+            <div id="policies-content"></div>
+        </div>
+    </div>
+
+    <!-- 结局弹窗 -->
+    <div class="modal" id="end-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title" id="end-title">游戏结束</div>
+                <div class="modal-close" onclick="closeModal('end-modal')">&times;</div>
+            </div>
+            <div id="end-content"></div>
+            <div style="margin-top: 20px;">
+                <button class="control-btn" onclick="restartGame()">重新开始</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏状态
+        let gameState = {
+            finance: 1000,
+            reputation: 50,
+            happiness: 50,
+            industry: 50,
+            turn: 0,
+            level: 1,
+            unlockedPolicies: [],
+            appliedPolicies: [],
+            isGameOver: false,
+            currentEvent: null
+        };
+
+        // 城市等级配置
+        const cityLevels = [
+            { level: 1, name: "小镇", minTurn: 0, unlockPolicy: false },
+            { level: 2, name: "县城", minTurn: 30, unlockPolicy: true },
+            { level: 3, name: "地级市", minTurn: 80, unlockPolicy: true },
+            { level: 4, name: "大城市", minTurn: 150, unlockPolicy: true }
+        ];
+
+        // 政策库
+        const policies = [
+            {
+                id: 1,
+                name: "基础设施建设计划",
+                desc: "投入500财政，提升产业活力+20，城市声望+10",
+                unlockLevel: 2,
+                cost: 500,
+                effect: { industry: 20, reputation: 10 }
+            },
+            {
+                id: 2,
+                name: "民生保障工程",
+                desc: "投入400财政，提升市民幸福度+25",
+                unlockLevel: 2,
+                cost: 400,
+                effect: { happiness: 25 }
+            },
+            {
+                id: 3,
+                name: "招商引资优惠政策",
+                desc: "投入300财政，提升产业活力+30，财政-100/回合（持续3回合）",
+                unlockLevel: 3,
+                cost: 300,
+                effect: { industry: 30 },
+                ongoing: { finance: -100, turns: 3 }
+            },
+            {
+                id: 4,
+                name: "城市品牌推广活动",
+                desc: "投入600财政，提升城市声望+30，市民幸福度+10",
+                unlockLevel: 3,
+                cost: 600,
+                effect: { reputation: 30, happiness: 10 }
+            },
+            {
+                id: 5,
+                name: "科技创新扶持计划",
+                desc: "投入800财政，提升产业活力+40，城市声望+20",
+                unlockLevel: 4,
+                cost: 800,
+                effect: { industry: 40, reputation: 20 }
+            },
+            {
+                id: 6,
+                name: "全民福利提升计划",
+                desc: "投入1000财政，提升市民幸福度+40，城市声望+20",
+                unlockLevel: 4,
+                cost: 1000,
+                effect: { happiness: 40, reputation: 20 }
+            }
+        ];
+
+        // 随机事件库（30个）
+        const events = [
+            // 新手期事件（1-30回合）
+            {
+                id: 1,
+                minTurn: 1,
+                maxTurn: 30,
+                text: "一条新的公路修到了小镇边缘，带来了第一批外来投资者。",
+                options: [
+                    { text: "热情接待，给予税收优惠", effect: { finance: -100, industry: 15, reputation: 5 }, feedback: "投资者们很满意，开始筹备建厂。" },
+                    { text: "谨慎观望，先了解情况", effect: { industry: 5 }, feedback: "虽然谨慎，但还是有小部分投资者留了下来。" }
+                ]
+            },
+            {
+                id: 2,
+                minTurn: 1,
+                maxTurn: 30,
+                text: "小镇中心的老水井年久失修，居民们抱怨饮水不便。",
+                options: [
+                    { text: "拨款修缮老水井", effect: { finance: -150, happiness: 15 }, feedback: "水井修好了，居民们喝上了干净的水。" },
+                    { text: "选址打一口新井", effect: { finance: -300, happiness: 25, reputation: 5 }, feedback: "新井出水充足，居民们非常高兴。" },
+                    { text: "让居民自己想办法", effect: { happiness: -10 }, feedback: "居民们很失望，对政府的信任度下降。" }
+                ]
+            },
+            {
+                id: 3,
+                minTurn: 1,
+                maxTurn: 30,
+                text: "镇上的小学教室不够用了，孩子们只能挤在临时教室里。",
+                options: [
+                    { text: "扩建小学", effect: { finance: -400, happiness: 20, reputation: 10 }, feedback: "新教室建好了，家长们都很感激。" },
+                    { text: "先租用民房过渡", effect: { finance: -100, happiness: 5 }, feedback: "虽然拥挤，但暂时解决了问题。" },
+                    { text: "让孩子们去邻镇上学", effect: { happiness: -15 }, feedback: "家长们不得不每天早起送孩子，怨声载道。" }
+                ]
+            },
+            {
+                id: 4,
+                minTurn: 1,
+                maxTurn: 30,
+                text: "附近的山上发现了一处小型矿脉，有公司想来开采。",
+                options: [
+                    { text: "允许开采，收取高额税费", effect: { finance: 300, industry: 10, happiness: -5 }, feedback: "矿场开工了，财政收入增加，但环境开始变差。" },
+                    { text: "允许开采，但要求环保措施", effect: { finance: 100, industry: 10 }, feedback: "矿场按要求做了环保处理，各方都比较满意。" },
+                    { text: "拒绝开采，保护生态", effect: { reputation: 15, happiness: 10 }, feedback: "虽然失去了收入，但小镇的环境保住了。" }
+                ]
+            },
+            {
+                id: 5,
+                minTurn: 1,
+                maxTurn: 30,
+                text: "一年一度的农产品展销会要举办了，镇上在考虑是否承办。",
+                options: [
+                    { text: "全力承办，打造品牌", effect: { finance: -200, reputation: 20, industry: 15 }, feedback: "展销会办得很成功，小镇的农产品出名了！" },
+                    { text: "简单承办，控制成本", effect: { finance: -50, reputation: 5, industry: 5 }, feedback: "展销会顺利举办，虽然规模不大，但也有收获。" },
+                    { text: "不承办，节省开支", effect: { industry: -5 }, feedback: "邻镇承办了展销会，吸引了不少客商。" }
+                ]
+            },
+            {
+                id: 6,
+                minTurn: 1,
+                maxTurn: 30,
+                text: "镇上的卫生院设备老化，医生们申请更新设备。",
+                options: [
+                    { text: "全额拨款更新设备", effect: { finance: -350, happiness: 20, reputation: 10 }, feedback: "新设备到位了，卫生院的医疗水平大幅提升！" },
+                    { text: "部分拨款，先更新关键设备", effect: { finance: -150, happiness: 10 }, feedback: "关键设备更新了，医生们很满意。" },
+                    { text: "让卫生院自己想办法", effect: { happiness: -10, reputation: -5 }, feedback: "医生们很失望，有两位医生辞职了。" }
+                ]
+            },
+            {
+                id: 7,
+                minTurn: 1,
+                maxTurn: 30,
+                text: "一条小河穿过小镇，最近雨季河水上涨，有泛滥的风险。",
+                options: [
+                    { text: "修建防洪堤", effect: { finance: -500, reputation: 15, happiness: 15 }, feedback: "防洪堤建好了，居民们再也不用担心洪水了！" },
+                    { text: "加固河岸，简单处理", effect: { finance: -150, happiness: 5 }, feedback: "河岸加固了，希望能撑过雨季。" },
+                    { text: "组织居民搬迁", effect: { happiness: -15, finance: 100 }, feedback: "虽然省了钱，但居民们很不情愿。" }
+                ]
+            },
+            {
+                id: 8,
+                minTurn: 1,
+                maxTurn: 30,
+                text: "有外地的水果商想在镇上建一个水果加工厂。",
+                options: [
+                    { text: "免费提供土地，吸引投资", effect: { finance: -200, industry: 25, happiness: 10 }, feedback: "工厂建起来了，解决了不少就业问题！" },
+                    { text: "低价出售土地", effect: { finance: 100, industry: 15 }, feedback: "工厂顺利开工，小镇的产业活力提升了。" },
+                    { text: "按正常价格出售土地", effect: { industry: 5 }, feedback: "水果商考虑再三，还是决定投资。" }
+                ]
+            },
+            {
+                id: 9,
+                minTurn: 1,
+                maxTurn: 30,
+                text: "镇上的年轻人越来越多，大家希望能有一个文化活动中心。",
+                options: [
+                    { text: "建设高标准文化中心", effect: { finance: -450, happiness: 25, reputation: 15 }, feedback: "文化中心成了小镇的地标，年轻人都爱去！" },
+                    { text: "改造旧仓库作为活动中心", effect: { finance: -150, happiness: 15 }, feedback: "旧仓库焕然一新，虽然简单但很实用。" },
+                    { text: "让年轻人自己组织活动", effect: { happiness: -5 }, feedback: "年轻人很失望，很多人又离开了小镇。" }
+                ]
+            },
+            {
+                id: 10,
+                minTurn: 1,
+                maxTurn: 30,
+                text: "县电视台要来小镇采访，宣传小镇的特色。",
+                options: [
+                    { text: "精心准备，全面展示", effect: { finance: -100, reputation: 25, industry: 10 }, feedback: "采访播出后，小镇出名了！不少人慕名而来。" },
+                    { text: "简单准备，展示真实面貌", effect: { reputation: 10 }, feedback: "采访顺利播出，给观众留下了不错的印象。" },
+                    { text: "拒绝采访，保持低调", effect: { reputation: -5 }, feedback: "电视台去了邻镇，邻镇因此出了名。" }
+                ]
+            },
+            // 成长期事件（31-100回合）
+            {
+                id: 11,
+                minTurn: 31,
+                maxTurn: 100,
+                text: "县城要通高速公路了，出口就在小镇附近。",
+                options: [
+                    { text: "抓住机遇，规划工业园区", effect: { finance: -600, industry: 35, reputation: 20 }, feedback: "工业园区建起来了，不少企业入驻！" },
+                    { text: "发展物流和服务业", effect: { finance: -300, industry: 20, happiness: 10 }, feedback: "小镇成了物流枢纽，生意兴隆。" },
+                    { text: "顺其自然，不做规划", effect: { industry: 10 }, feedback: "虽然没做规划，但也沾了高速的光。" }
+                ]
+            },
+            {
+                id: 12,
+                minTurn: 31,
+                maxTurn: 100,
+                text: "小镇的人口增长很快，住房开始紧张了。",
+                options: [
+                    { text: "建设保障性住房", effect: { finance: -500, happiness: 25, reputation: 15 }, feedback: "保障房建成了，低收入家庭终于有了住处！" },
+                    { text: "鼓励开发商建商品房", effect: { finance: 200, industry: 15, happiness: 5 }, feedback: "商品房建起来了，房价也涨了不少。" },
+                    { text: "限制人口流入", effect: { happiness: -10, industry: -5 }, feedback: "虽然住房不紧张了，但经济发展也慢了。" }
+                ]
+            },
+            {
+                id: 13,
+                minTurn: 31,
+                maxTurn: 100,
+                text: "有一家大型连锁超市想在小镇开店。",
+                options: [
+                    { text: "提供优惠政策，吸引入驻", effect: { finance: -200, happiness: 20, industry: 15 }, feedback: "超市开业了，居民们购物方便多了！" },
+                    { text: "按正常程序审批", effect: { happiness: 10, industry: 10 }, feedback: "超市顺利开业，生意不错。" },
+                    { text: "保护本地商家，拒绝入驻", effect: { happiness: -5, industry: -5 }, feedback: "本地商家很高兴，但居民们购物不太方便。" }
+                ]
+            },
+            {
+                id: 14,
+                minTurn: 31,
+                maxTurn: 100,
+                text: "小镇的垃圾处理设施跟不上了，垃圾开始堆积。",
+                options: [
+                    { text: "建设现代化垃圾处理厂", effect: { finance: -700, happiness: 20, reputation: 15 }, feedback: "垃圾处理厂建好了，小镇又恢复了整洁！" },
+                    { text: "简单填埋处理", effect: { finance: -150, happiness: -5 }, feedback: "垃圾暂时处理了，但居民们担心污染。" },
+                    { text: "把垃圾运到邻镇", effect: { finance: -100, reputation: -10 }, feedback: "邻镇很不满，双方关系变差了。" }
+                ]
+            },
+            {
+                id: 15,
+                minTurn: 31,
+                maxTurn: 100,
+                text: "县教育局要在小镇建一所重点中学分校。",
+                options: [
+                    { text: "全力配合，提供最好的条件", effect: { finance: -400, reputation: 30, happiness: 20 }, feedback: "重点中学建好了，小镇的教育水平大幅提升！" },
+                    { text: "正常配合，提供必要条件", effect: { finance: -150, reputation: 15, happiness: 10 }, feedback: "中学顺利建成，家长们很高兴。" },
+                    { text: "婉拒，觉得没必要", effect: { reputation: -15, happiness: -10 }, feedback: "重点中学建到了邻镇，不少居民搬去了邻镇。" }
+                ]
+            },
+            {
+                id: 16,
+                minTurn: 31,
+                maxTurn: 100,
+                text: "小镇的特色农产品很受欢迎，但缺乏品牌。",
+                options: [
+                    { text: "投入资金打造品牌", effect: { finance: -350, industry: 30, reputation: 20 }, feedback: "品牌打响了！农产品价格翻了一番！" },
+                    { text: "简单包装，提高售价", effect: { finance: -100, industry: 15 }, feedback: "销量有所提升，但没有形成品牌效应。" },
+                    { text: "保持现状，不愁销路", effect: { industry: -5 }, feedback: "其他地方的农产品开始模仿，销量下降了。" }
+                ]
+            },
+            {
+                id: 17,
+                minTurn: 31,
+                maxTurn: 100,
+                text: "有旅游公司想开发小镇的古村落资源。",
+                options: [
+                    { text: "合作开发，打造旅游景区", effect: { finance: -400, industry: 25, happiness: 15, reputation: 20 }, feedback: "古村落成了热门景点！居民们也吃上了旅游饭。" },
+                    { text: "适度开发，保护为主", effect: { finance: -150, industry: 15, happiness: 10 }, feedback: "旅游发展了，古村落也保护得很好。" },
+                    { text: "拒绝开发，保持原样", effect: { happiness: 5, industry: -5 }, feedback: "古村落保住了，但也失去了发展机会。" }
+                ]
+            },
+            {
+                id: 18,
+                minTurn: 31,
+                maxTurn: 100,
+                text: "小镇的电网老化，经常停电，影响企业生产。",
+                options: [
+                    { text: "全面升级电网", effect: { finance: -600, industry: 25, happiness: 10 }, feedback: "电网升级完成！再也不用担心停电了！" },
+                    { text: "重点保障企业用电", effect: { finance: -300, industry: 15 }, feedback: "企业用电有保障了，但居民偶尔还会停电。" },
+                    { text: "让企业自己发电", effect: { industry: -10, happiness: -5 }, feedback: "企业成本增加了，有几家搬离了小镇。" }
+                ]
+            },
+            {
+                id: 19,
+                minTurn: 31,
+                maxTurn: 100,
+                text: "省里要举办创新创业大赛，鼓励小镇报名。",
+                options: [
+                    { text: "组织队伍，重金奖励", effect: { finance: -250, reputation: 25, industry: 20 }, feedback: "小镇的队伍拿了一等奖！不少创业者慕名而来！" },
+                    { text: "组织队伍，正常参与", effect: { finance: -50, reputation: 10, industry: 10 }, feedback: "虽然没拿大奖，但也学到了不少东西。" },
+                    { text: "不参与，浪费时间", effect: { reputation: -5, industry: -5 }, feedback: "其他乡镇通过大赛引进了不少项目。" }
+                ]
+            },
+            {
+                id: 20,
+                minTurn: 31,
+                maxTurn: 100,
+                text: "小镇的河流污染越来越严重，居民们反映强烈。",
+                options: [
+                    { text: "彻底治理，关停污染企业", effect: { finance: -500, industry: -10, happiness: 30, reputation: 20 }, feedback: "河水变清了！虽然损失了一些企业，但居民们都支持！" },
+                    { text: "要求企业安装污水处理设备", effect: { finance: -200, industry: 5, happiness: 15 }, feedback: "污染有所减轻，居民们比较满意。" },
+                    { text: "假装没看见，先发展经济", effect: { happiness: -20, reputation: -15 }, feedback: "污染越来越严重，不少居民生病了。" }
+                ]
+            },
+            // 成熟期事件（101+回合）
+            {
+                id: 21,
+                minTurn: 101,
+                maxTurn: 999,
+                text: "国家要建设高铁线路，规划在小镇设站。",
+                options: [
+                    { text: "全力争取，高标准建设", effect: { finance: -1000, reputation: 40, industry: 35, happiness: 25 }, feedback: "高铁站建好了！小镇成了交通枢纽，发展一日千里！" },
+                    { text: "积极配合，按标准建设", effect: { finance: -400, reputation: 25, industry: 20, happiness: 15 }, feedback: "高铁站顺利建成，小镇迎来了新的发展机遇。" },
+                    { text: "担心影响，希望改线", effect: { reputation: -20, industry: -15 }, feedback: "高铁站建到了邻镇，小镇错失了重大机遇。" }
+                ]
+            },
+            {
+                id: 22,
+                minTurn: 101,
+                maxTurn: 999,
+                text: "有知名大学想在小镇建分校。",
+                options: [
+                    { text: "免费提供土地，全力配合", effect: { finance: -800, reputation: 45, industry: 30, happiness: 20 }, feedback: "大学分校建好了！小镇成了文化名城！" },
+                    { text: "低价提供土地，积极配合", effect: { finance: -300, reputation: 30, industry: 20, happiness: 15 }, feedback: "大学顺利建成，给小镇带来了活力。" },
+                    { text: "觉得没必要，婉拒", effect: { reputation: -25, industry: -15 }, feedback: "大学建到了其他地方，小镇失去了宝贵资源。" }
+                ]
+            },
+            {
+                id: 23,
+                minTurn: 101,
+                maxTurn: 999,
+                text: "小镇的房价涨得太快，年轻人买不起房。",
+                options: [
+                    { text: "建设大量公租房，稳定房价", effect: { finance: -700, happiness: 30, reputation: 20, industry: 10 }, feedback: "公租房建好了！年轻人终于能安居乐业了！" },
+                    { text: "出台限购政策，抑制房价", effect: { happiness: 15, industry: -5 }, feedback: "房价稳定了，但房地产市场也冷了下来。" },
+                    { text: "顺其自然，市场决定", effect: { happiness: -20, reputation: -10 }, feedback: "房价越来越高，年轻人都离开了。" }
+                ]
+            },
+            {
+                id: 24,
+                minTurn: 101,
+                maxTurn: 999,
+                text: "国际会展中心要在省内选址，小镇想争取。",
+                options: [
+                    { text: "全力申办，打造国际名片", effect: { finance: -1200, reputation: 50, industry: 40, happiness: 20 }, feedback: "申办成功！小镇成了国际会展名城！" },
+                    { text: "积极申办，展示优势", effect: { finance: -400, reputation: 25, industry: 20 }, feedback: "虽然没申办成功，但也让更多人知道了小镇。" },
+                    { text: "不参与，成本太高", effect: { reputation: -10, industry: -10 }, feedback: "其他城市申办成功，获得了巨大发展。" }
+                ]
+            },
+            {
+                id: 25,
+                minTurn: 101,
+                maxTurn: 999,
+                text: "小镇的产业结构单一，抗风险能力弱。",
+                options: [
+                    { text: "投入巨资，推动产业升级", effect: { finance: -900, industry: 40, reputation: 20 }, feedback: "产业升级成功！小镇的经济抗风险能力大幅提升！" },
+                    { text: "逐步调整，优化产业结构", effect: { finance: -300, industry: 20 }, feedback: "产业结构有所优化，发展更加稳健。" },
+                    { text: "保持现状，觉得没问题", effect: { industry: -15, reputation: -5 }, feedback: "市场波动，小镇的经济受到了很大冲击。" }
+                ]
+            },
+            {
+                id: 26,
+                minTurn: 101,
+                maxTurn: 999,
+                text: "要举办国际马拉松比赛，路线经过小镇。",
+                options: [
+                    { text: "全力承办，打造赛事品牌", effect: { finance: -500, reputation: 35, happiness: 15, industry: 20 }, feedback: "马拉松比赛办得非常成功！小镇的国际知名度大幅提升！" },
+                    { text: "积极配合，做好保障", effect: { finance: -150, reputation: 15, happiness: 10 }, feedback: "比赛顺利举办，给选手们留下了好印象。" },
+                    { text: "觉得麻烦，婉拒配合", effect: { reputation: -15, happiness: -5 }, feedback: "比赛改道了，小镇失去了宣传机会。" }
+                ]
+            },
+            {
+                id: 27,
+                minTurn: 101,
+                maxTurn: 999,
+                text: "小镇的医疗资源跟不上人口增长，需要建设三甲医院。",
+                options: [
+                    { text: "建设高标准三甲医院", effect: { finance: -1000, happiness: 35, reputation: 30, industry: 15 }, feedback: "三甲医院建好了！小镇成了区域医疗中心！" },
+                    { text: "与大医院合作，建设分院", effect: { finance: -400, happiness: 20, reputation: 15 }, feedback: "分院建好了，医疗水平大幅提升。" },
+                    { text: "觉得没必要，维持现状", effect: { happiness: -20, reputation: -15 }, feedback: "居民们都去外地看病，很不方便。" }
+                ]
+            },
+            {
+                id: 28,
+                minTurn: 101,
+                maxTurn: 999,
+                text: "国家要建设自由贸易试验区，小镇想申请片区。",
+                options: [
+                    { text: "全力申请，打造开放高地", effect: { finance: -800, reputation: 40, industry: 45, happiness: 15 }, feedback: "申请成功！自贸区片区给小镇带来了前所未有的机遇！" },
+                    { text: "积极申请，展示优势", effect: { finance: -250, reputation: 20, industry: 25 }, feedback: "虽然没申请成功，但也学到了很多。" },
+                    { text: "不申请，风险太大", effect: { industry: -15, reputation: -10 }, feedback: "其他地方申请成功，经济快速发展。" }
+                ]
+            },
+            {
+                id: 29,
+                minTurn: 101,
+                maxTurn: 999,
+                text: "小镇的文化遗产保护和经济发展出现了矛盾。",
+                options: [
+                    { text: "保护优先，合理开发", effect: { finance: -500, reputation: 30, happiness: 20, industry: 15 }, feedback: "文化遗产保护得很好，也成了旅游名片！" },
+                    { text: "开发优先，兼顾保护", effect: { finance: 200, industry: 20, reputation: -5 }, feedback: "经济发展了，但文化遗产也受到了一些破坏。" },
+                    { text: "只谈发展，不管保护", effect: { finance: 400, industry: 10, happiness: -20, reputation: -25 }, feedback: "文化遗产被破坏了，居民们很痛心。" }
+                ]
+            },
+            {
+                id: 30,
+                minTurn: 101,
+                maxTurn: 999,
+                text: "要举办世界城市论坛，小镇想作为主会场。",
+                options: [
+                    { text: "全力申办，展示城市魅力", effect: { finance: -1500, reputation: 55, industry: 40, happiness: 25 }, feedback: "申办成功！世界城市论坛让小镇名扬全球！" },
+                    { text: "积极申办，做好准备", effect: { finance: -500, reputation: 25, industry: 20, happiness: 10 }, feedback: "虽然没申办成功，但也提升了小镇的国际视野。" },
+                    { text: "不参与，太劳民伤财", effect: { reputation: -20, industry: -15 }, feedback: "其他城市举办成功，获得了巨大的国际影响力。" }
+                ]
+            }
+        ];
+
+        // 初始化游戏
+        function initGame() {
+            gameState = {
+                finance: 1000,
+                reputation: 50,
+                happiness: 50,
+                industry: 50,
+                turn: 0,
+                level: 1,
+                unlockedPolicies: [],
+                appliedPolicies: [],
+                isGameOver: false,
+                currentEvent: null,
+                ongoingEffects: []
+            };
+            renderStats();
+            document.getElementById('event-text').textContent = "欢迎来到你的城市！点击「推进回合」开始你的经营之旅。";
+            document.getElementById('options-container').innerHTML = '';
+            document.getElementById('feedback-text').textContent = '';
+            document.getElementById('advance-btn').disabled = false;
+        }
+
+        // 渲染数值
+        function renderStats() {
+            document.getElementById('finance').textContent = Math.round(gameState.finance);
+            document.getElementById('reputation').textContent = Math.round(gameState.reputation);
+            document.getElementById('happiness').textContent = Math.round(gameState.happiness);
+            document.getElementById('industry').textContent = Math.round(gameState.industry);
+            
+            // 数值颜色提示
+            document.getElementById('finance').style.color = gameState.finance < 0 ? '#f44336' : '#2c3e50';
+            document.getElementById('reputation').style.color = gameState.reputation < 20 ? '#f44336' : '#2c3e50';
+            document.getElementById('happiness').style.color = gameState.happiness < 20 ? '#f44336' : '#2c3e50';
+            document.getElementById('industry').style.color = gameState.industry < 20 ? '#f44336' : '#2c3e50';
+        }
+
+        // 检查城市等级
+        function checkLevel() {
+            let newLevel = 1;
+            for (let i = cityLevels.length - 1; i >= 0; i--) {
+                if (gameState.turn >= cityLevels[i].minTurn) {
+                    newLevel = cityLevels[i].level;
+                    break;
+                }
+            }
+            
+            if (newLevel > gameState.level) {
+                gameState.level = newLevel;
+                // 解锁对应等级的政策
+                policies.forEach(policy => {
+                    if (policy.unlockLevel <= newLevel && !gameState.unlockedPolicies.includes(policy.id)) {
+                        gameState.unlockedPolicies.push(policy.id);
+                    }
+                });
+                return `🎉 恭喜！城市升级为「${cityLevels[newLevel-1].name}」！解锁了新政策！`;
+            }
+            return null;
+        }
+
+        // 获取随机事件
+        function getRandomEvent() {
+            let availableEvents = events.filter(e => 
+                gameState.turn >= e.minTurn && gameState.turn <= e.maxTurn
+            );
+            
+            if (availableEvents.length === 0) {
+                availableEvents = events.filter(e => gameState.turn >= e.minTurn);
+            }
+            
+            return availableEvents[Math.floor(Math.random() * availableEvents.length)];
+        }
+
+        // 渲染事件
+        function renderEvent(event) {
+            gameState.currentEvent = event;
+            document.getElementById('event-text').textContent = event.text;
+            document.getElementById('feedback-text').textContent = '';
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            event.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = option.text;
+                btn.onclick = () => selectOption(option);
+                optionsContainer.appendChild(btn);
+            });
+            
+            document.getElementById('advance-btn').disabled = true;
+        }
+
+        // 选择选项
+        function selectOption(option) {
+            // 更新数值
+            if (option.effect.finance) gameState.finance += option.effect.finance;
+            if (option.effect.reputation) gameState.reputation = Math.max(0, Math.min(100, gameState.reputation + option.effect.reputation));
+            if (option.effect.happiness) gameState.happiness = Math.max(0, Math.min(100, gameState.happiness + option.effect.happiness));
+            if (option.effect.industry) gameState.industry = Math.max(0, Math.min(100, gameState.industry + option.effect.industry));
+            
+            // 显示反馈
+            document.getElementById('feedback-text').textContent = option.feedback;
+            
+            // 禁用选项按钮
+            const optionBtns = document.querySelectorAll('.option-btn');
+            optionBtns.forEach(btn => btn.disabled = true);
+            
+            // 启用推进回合按钮
+            document.getElementById('advance-btn').disabled = false;
+            
+            renderStats();
+            checkGameEnd();
+        }
+
+        // 检查游戏结束
+        function checkGameEnd() {
+            // 失败条件
+            if (gameState.finance < -500) {
+                showEndScreen('失败', '财政破产！城市无法继续运营了...');
+                return;
+            }
+            if (gameState.happiness <= 0) {
+                showEndScreen('失败', '市民幸福度降为0！居民们都离开了...');
+                return;
+            }
+            if (gameState.reputation <= 0) {
+                showEndScreen('失败', '城市声望降为0！再也没人愿意来这里了...');
+                return;
+            }
+            
+            // 胜利条件
+            if (gameState.turn >= 200 && 
+                gameState.reputation >= 80 && 
+                gameState.happiness >= 80 && 
+                gameState.industry >= 80) {
+                showEndScreen('🎉 伟大成就！', `恭喜！你用${gameState.turn}回合将小镇建设成了一座繁荣的大城市！\n\n最终数值：\n财政：${Math.round(gameState.finance)}\n声望：${Math.round(gameState.reputation)}\n幸福度：${Math.round(gameState.happiness)}\n产业活力：${Math.round(gameState.industry)}`);
+                return;
+            }
+            
+            // 普通结局
+            if (gameState.turn >= 300) {
+                let endText = `游戏结束！你经营了这座城市${gameState.turn}回合。\n\n最终数值：\n财政：${Math.round(gameState.finance)}\n声望：${Math.round(gameState.reputation)}\n幸福度：${Math.round(gameState.happiness)}\n产业活力：${Math.round(gameState.industry)}\n\n`;
+                
+                if (gameState.reputation >= 70 && gameState.happiness >= 70) {
+                    endText += "评价：这是一座很不错的城市！";
+                } else if (gameState.reputation >= 50 && gameState.happiness >= 50) {
+                    endText += "评价：这座城市中规中矩，还有发展空间。";
+                } else {
+                    endText += "评价：这座城市还有很多需要改进的地方...";
+                }
+                
+                showEndScreen('游戏结束', endText);
+            }
+        }
+
+        // 显示结局
+        function showEndScreen(title, text) {
+            gameState.isGameOver = true;
+            document.getElementById('end-title').textContent = title;
+            document.getElementById('end-content').innerHTML = text.replace(/\n/g, '<br>');
+            document.getElementById('end-modal').classList.add('active');
+            document.getElementById('advance-btn').disabled = true;
+        }
+
+        // 推进回合
+        function advanceTurn() {
+            if (gameState.isGameOver) return;
+            
+            gameState.turn++;
+            
+            // 处理持续效果
+            if (gameState.ongoingEffects && gameState.ongoingEffects.length > 0) {
+                gameState.ongoingEffects = gameState.ongoingEffects.filter(effect => {
+                    if (effect.turns > 0) {
+                        if (effect.finance) gameState.finance += effect.finance;
+                        if (effect.reputation) gameState.reputation = Math.max(0, Math.min(100, gameState.reputation + effect.reputation));
+                        if (effect.happiness) gameState.happiness = Math.max(0, Math.min(100, gameState.happiness + effect.happiness));
+                        if (effect.industry) gameState.industry = Math.max(0, Math.min(100, gameState.industry + effect.industry));
+                        effect.turns--;
+                        return effect.turns > 0;
+                    }
+                    return false;
+                });
+            }
+            
+            // 每回合自然增长
+            gameState.finance += 50 + Math.round(gameState.industry * 0.5);
+            
+            // 检查等级
+            const levelUpMsg = checkLevel();
+            
+            // 获取并渲染事件
+            const event = getRandomEvent();
+            renderEvent(event);
+            
+            // 显示升级消息
+            if (levelUpMsg) {
+                document.getElementById('feedback-text').textContent = levelUpMsg;
+            }
+            
+            renderStats();
+        }
+
+        // 打开城市档案
+        function openArchive() {
+            const levelInfo = cityLevels[gameState.level - 1];
+            let content = `
+                <div class="archive-item">
+                    <span class="archive-label">当前回合：</span>
+                    <span>${gameState.turn}</span>
+                </div>
+                <div class="archive-item">
+                    <span class="archive-label">城市等级：</span>
+                    <span>${levelInfo.name}</span>
+                </div>
+                <div class="archive-item">
+                    <span class="archive-label">财政余额：</span>
+                    <span>${Math.round(gameState.finance)}</span>
+                </div>
+                <div class="archive-item">
+                    <span class="archive-label">城市声望：</span>
+                    <span>${Math.round(gameState.reputation)}/100</span>
+                </div>
+                <div class="archive-item">
+                    <span class="archive-label">市民幸福度：</span>
+                    <span>${Math.round(gameState.happiness)}/100</span>
+                </div>
+                <div class="archive-item">
+                    <span class="archive-label">产业活力：</span>
+                    <span>${Math.round(gameState.industry)}/100</span>
+                </div>
+                <div class="archive-item">
+                    <span class="archive-label">已应用政策：</span>
+                    <span>${gameState.appliedPolicies.length > 0 ? gameState.appliedPolicies.map(id => policies.find(p => p.id === id).name).join('、') : '无'}</span>
+                </div>
+            `;
+            document.getElementById('archive-content').innerHTML = content;
+            document.getElementById('archive-modal').classList.add('active');
+        }
+
+        // 打开政策库
+        function openPolicies() {
+            let content = '';
+            policies.forEach(policy => {
+                const isUnlocked = policy.unlockLevel <= gameState.level;
+                const isApplied = gameState.appliedPolicies.includes(policy.id);
+                const canAfford = gameState.finance >= policy.cost;
+                
+                content += `
+                    <div class="policy-item">
+                        <div class="policy-name">${policy.name} ${!isUnlocked ? `（${cityLevels[policy.unlockLevel-1].name}解锁）` : ''}</div>
+                        <div class="policy-desc">${policy.desc}</div>
+                        <button 
+                            class="policy-btn" 
+                            onclick="applyPolicy(${policy.id})"
+                            ${!isUnlocked || isApplied || !canAfford ? 'disabled' : ''}
+                        >
+                            ${isApplied ? '已应用' : !isUnlocked ? '未解锁' : !canAfford ? '财政不足' : `应用（${policy.cost}财政）`}
+                        </button>
+                    </div>
+                `;
+            });
+            document.getElementById('policies-content').innerHTML = content;
+            document.getElementById('policies-modal').classList.add('active');
+        }
+
+        // 应用政策
+        function applyPolicy(policyId) {
+            const policy = policies.find(p => p.id === policyId);
+            if (!policy) return;
+            
+            if (gameState.finance < policy.cost) return;
+            if (gameState.appliedPolicies.includes(policyId)) return;
+            
+            // 扣除成本
+            gameState.finance -= policy.cost;
+            
+            // 应用效果
+            if (policy.effect.finance) gameState.finance += policy.effect.finance;
+            if (policy.effect.reputation) gameState.reputation = Math.max(0, Math.min(100, gameState.reputation + policy.effect.reputation));
+            if (policy.effect.happiness) gameState.happiness = Math.max(0, Math.min(100, gameState.happiness + policy.effect.happiness));
+            if (policy.effect.industry) gameState.industry = Math.max(0, Math.min(100, gameState.industry + policy.effect.industry));
+            
+            // 处理持续效果
+            if (policy.ongoing) {
+                if (!gameState.ongoingEffects) gameState.ongoingEffects = [];
+                gameState.ongoingEffects.push({ ...policy.ongoing });
+            }
+            
+            // 标记已应用
+            gameState.appliedPolicies.push(policyId);
+            
+            renderStats();
+            openPolicies(); // 刷新政策库
+        }
+
+        // 关闭弹窗
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // 重开游戏
+        function restartGame() {
+            closeModal('end-modal');
+            initGame();
+        }
+
+        // 点击弹窗外部关闭
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                }
+            });
+        });
+
+        // 初始化
+        initGame();
+    </script>
+</body>
+</html>
